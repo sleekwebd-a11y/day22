@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>too-early-to-jump</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root,[data-theme="light"]{
+      --color-bg:#f5f2ea;
+      --color-surface:#fcfaf6;
+      --color-surface-2:#f0ece4;
+      --color-surface-offset:#e7e1d5;
+      --color-border:#d6cfbf;
+      --color-text:#1f1c18;
+      --color-text-muted:#6e675d;
+      --color-text-faint:#a39b8f;
+      --color-text-inverse:#fffaf2;
+      --color-primary:#b44a24;
+      --color-primary-hover:#953917;
+      --color-primary-highlight:#f1d7ca;
+      --color-success:#4d7b2d;
+      --color-error:#9f2f2f;
+      --shadow-sm:0 1px 2px rgba(26,18,8,.06);
+      --shadow-md:0 6px 24px rgba(26,18,8,.12);
+      --radius-sm:.5rem;--radius-md:.875rem;--radius-lg:1.25rem;--radius-xl:1.75rem;
+      --text-xs:clamp(.75rem,.7rem + .25vw,.875rem);
+      --text-sm:clamp(.875rem,.8rem + .35vw,1rem);
+      --text-base:clamp(1rem,.95rem + .25vw,1.125rem);
+      --text-lg:clamp(1.125rem,1rem + .75vw,1.5rem);
+      --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+      --text-2xl:clamp(2rem,1.2rem + 2.5vw,3.5rem);
+      --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--space-12:3rem;
+      --font-body:'Inter',sans-serif;
+      --font-display:'Fraunces',serif;
+      --hud-glow:rgba(255,255,255,.45);
+    }
+    [data-theme="dark"]{
+      --color-bg:#14110f;
+      --color-surface:#1a1613;
+      --color-surface-2:#211b17;
+      --color-surface-offset:#2a231d;
+      --color-border:#3a3028;
+      --color-text:#ebe2d1;
+      --color-text-muted:#a79c8f;
+      --color-text-faint:#70665a;
+      --color-text-inverse:#17120f;
+      --color-primary:#ff7a45;
+      --color-primary-hover:#ff6426;
+      --color-primary-highlight:#34231a;
+      --color-success:#98cf58;
+      --color-error:#ff6868;
+      --shadow-sm:0 1px 2px rgba(0,0,0,.25);
+      --shadow-md:0 10px 32px rgba(0,0,0,.35);
+      --hud-glow:rgba(255,170,120,.16);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      min-height:100dvh;
+      overflow:hidden;
+      font-family:var(--font-body);
+      font-size:var(--text-base);
+      color:var(--color-text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255,122,69,.15), transparent 30%),
+        radial-gradient(circle at 85% 20%, rgba(255,230,180,.08), transparent 24%),
+        var(--color-bg);
+    }
+    button,input{font:inherit;color:inherit}
+    button{cursor:pointer;border:none;background:none}
+    canvas{display:block;width:100vw;height:100dvh}
+    .skip-link{position:absolute;left:-9999px}.skip-link:focus{left:1rem;top:1rem;z-index:1000;background:var(--color-surface);padding:.5rem 1rem;border-radius:var(--radius-sm)}
+    .game-shell{position:relative;width:100%;height:100%}
+    .hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:var(--space-4);z-index:5}
+    .hud-top,.hud-bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4)}
+    .panel{pointer-events:auto;background:color-mix(in srgb, var(--color-surface) 88%, transparent);border:1px solid var(--color-border);border-radius:var(--radius-lg);backdrop-filter:blur(12px);box-shadow:var(--shadow-md)}
+    .brand{padding:var(--space-4) var(--space-5);display:flex;align-items:center;gap:var(--space-3)}
+    .logo-mark{width:2rem;height:2rem;display:grid;place-items:center;border-radius:.7rem;background:var(--color-primary);color:var(--color-text-inverse);font-weight:800}
+    .brand h1{font-family:var(--font-display);font-size:var(--text-lg);line-height:1}
+    .brand p{font-size:var(--text-xs);color:var(--color-text-muted)}
+    .stats{display:flex;gap:var(--space-3);align-items:stretch}
+    .stat{padding:var(--space-3) var(--space-4);min-width:88px}
+    .stat-label{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-muted);margin-bottom:.15rem}
+    .stat-value{font-size:var(--text-lg);font-weight:800;font-variant-numeric:tabular-nums lining-nums}
+    .chip-row{display:flex;gap:var(--space-2);flex-wrap:wrap}
+    .chip{padding:.5rem .85rem;border-radius:999px;background:var(--color-surface-2);border:1px solid var(--color-border);font-size:var(--text-xs);color:var(--color-text-muted)}
+    .controls{padding:var(--space-3) var(--space-4);display:flex;align-items:center;gap:var(--space-2)}
+    .icon-btn{pointer-events:auto;width:44px;height:44px;border-radius:999px;border:1px solid var(--color-border);background:var(--color-surface);display:grid;place-items:center;color:var(--color-text-muted)}
+    .icon-btn:hover{background:var(--color-surface-2);color:var(--color-text)}
+    .menu{position:fixed;inset:0;display:grid;place-items:center;padding:var(--space-4);z-index:7;background:linear-gradient(to bottom, rgba(10,8,7,.55), rgba(10,8,7,.25));transition:opacity 180ms ease}
+    .menu.hidden{opacity:0;pointer-events:none}
+    .menu-card{width:min(680px,100%);padding:clamp(1.5rem,4vw,2.5rem);border-radius:var(--radius-xl);background:color-mix(in srgb, var(--color-surface) 92%, transparent);border:1px solid var(--color-border);box-shadow:var(--shadow-md);backdrop-filter:blur(14px)}
+    .eyebrow{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.12em;color:var(--color-primary);font-weight:700;margin-bottom:var(--space-3)}
+    .title{font-family:var(--font-display);font-size:clamp(2.2rem,8vw,5rem);line-height:.95;max-width:10ch;margin-bottom:var(--space-4)}
+    .subtitle{font-size:var(--text-base);color:var(--color-text-muted);max-width:52ch;margin-bottom:var(--space-6)}
+    .cta-row{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-bottom:var(--space-6)}
+    .btn{pointer-events:auto;min-height:48px;padding:.85rem 1.15rem;border-radius:999px;border:1px solid var(--color-border);font-weight:700}
+    .btn-primary{background:var(--color-primary);color:var(--color-text-inverse);border-color:transparent}
+    .btn-primary:hover{background:var(--color-primary-hover)}
+    .btn-secondary{background:var(--color-surface-2);color:var(--color-text)}
+    .menu-grid{display:grid;grid-template-columns:1.25fr .9fr;gap:var(--space-4)}
+    .card{padding:var(--space-4);background:var(--color-surface-2);border:1px solid var(--color-border);border-radius:var(--radius-lg)}
+    .card h2{font-size:var(--text-sm);margin-bottom:.45rem}
+    .card p,.card li{font-size:var(--text-sm);color:var(--color-text-muted)}
+    .card ul{list-style:none;display:grid;gap:.55rem}
+    .death-line{font-size:var(--text-sm);color:var(--color-primary);font-weight:700;margin:var(--space-2) 0 var(--space-4)}
+    .toast{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%) translateY(120%);z-index:8;background:var(--color-surface);border:1px solid var(--color-border);border-radius:999px;padding:.8rem 1rem;box-shadow:var(--shadow-md);font-size:var(--text-sm);pointer-events:none;transition:transform .25s ease}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .mobile-jump{display:none;pointer-events:auto;position:fixed;inset:auto 1rem 1rem auto;width:88px;height:88px;border-radius:50%;background:var(--color-primary);color:var(--color-text-inverse);font-weight:800;box-shadow:0 20px 40px rgba(0,0,0,.25);z-index:6;border:3px solid rgba(255,255,255,.15)}
+    .help{padding:var(--space-3) var(--space-4);font-size:var(--text-xs);color:var(--color-text-muted)}
+    @media (max-width: 760px){
+      .hud{padding:var(--space-3)}
+      .hud-top{flex-direction:column;align-items:stretch}
+      .hud-bottom{align-items:flex-end}
+      .brand{padding:var(--space-3) var(--space-4)}
+      .stats{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+      .stat{min-width:0}
+      .menu-grid{grid-template-columns:1fr}
+      .mobile-jump{display:grid;place-items:center}
+    }
+    @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#gameCanvas">Skip to game</a>
+  <main class="game-shell">
+    <canvas id="gameCanvas" aria-label="Too Early To Jump game area"></canvas>
+
+    <div class="hud" aria-live="polite">
+      <div class="hud-top">
+        <section class="panel brand" aria-label="Game title">
+          <div class="logo-mark">!</div>
+          <div>
+            <h1>Too Early To Jump</h1>
+            <p>Run. Panic. Jump at the wrong time.</p>
+          </div>
+        </section>
+
+        <section class="stats" aria-label="Game stats">
+          <div class="panel stat"><div class="stat-label">Score</div><div class="stat-value" id="scoreValue">0</div></div>
+          <div class="panel stat"><div class="stat-label">Best</div><div class="stat-value" id="bestValue">0</div></div>
+          <div class="panel stat"><div class="stat-label">Speed</div><div class="stat-value" id="speedValue">1.0×</div></div>
+        </section>
+      </div>
+
+      <div class="hud-bottom">
+        <section class="panel help">
+          Space / Click / Tap to jump. Survive the stupid traps.
+        </section>
+        <section class="controls panel" aria-label="Controls">
+          <div class="chip-row">
+            <div class="chip" id="modeChip">Mode: Normal cruelty</div>
+            <div class="chip" id="hintChip">Hint: Not every gap is real</div>
+          </div>
+          <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <section class="menu" id="menuOverlay" aria-label="Start menu">
+      <div class="menu-card">
+        <div class="eyebrow">One-button panic simulator</div>
+        <h2 class="title">The level lies to you.</h2>
+        <p class="subtitle">A tiny runner game where every sign, safe platform, and helpful-looking gap is trying to embarrass you. Jump once. Regret it instantly.</p>
+        <div class="death-line" id="deathLine">Press start, then distrust everything.</div>
+        <div class="cta-row">
+          <button class="btn btn-primary" id="startBtn">Start suffering</button>
+          <button class="btn btn-secondary" id="restartBtn">Restart</button>
+        </div>
+        <div class="menu-grid">
+          <article class="card">
+            <h2>How it works</h2>
+            <ul>
+              <li>Auto-run forever.</li>
+              <li>Only one control: jump.</li>
+              <li>Every few seconds the game trolls you harder.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h2>Traps</h2>
+            <p>Fake holes, late spikes, falling signs, ceiling birds, and the occasional banana peel because life is unfair.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast">Too early.</div>
+    <button class="mobile-jump" id="jumpBtn" aria-label="Jump">JUMP</button>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreValue = document.getElementById('scoreValue');
+    const bestValue = document.getElementById('bestValue');
+    const speedValue = document.getElementById('speedValue');
+    const menuOverlay = document.getElementById('menuOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const deathLine = document.getElementById('deathLine');
+    const jumpBtn = document.getElementById('jumpBtn');
+    const toast = document.getElementById('toast');
+    const modeChip = document.getElementById('modeChip');
+    const hintChip = document.getElementById('hintChip');
+    const themeToggle = document.getElementById('themeToggle');
+
+    let width = 0;
+    let height = 0;
+    let groundY = 0;
+    let running = false;
+    let bestScore = 0;
+    let lastTime = 0;
+    let score = 0;
+    let distance = 0;
+    let worldSpeed = 360;
+    let gravity = 1800;
+    let particles = [];
+    let obstacles = [];
+    let decorations = [];
+    let trapTimer = 0;
+    let nextTrapAt = 1.15;
+    let toastTimer = 0;
+    let modeName = 'Normal cruelty';
+    let hintIndex = 0;
+    const hints = [
+      'Hint: Not every gap is real',
+      'Hint: Birds hate confidence',
+      'Hint: Signs can fall',
+      'Hint: Banana physics are not fair',
+      'Hint: The safe-looking part is suspicious'
+    ];
+    const deathMessages = [
+      'You absolutely trusted that sign.',
+      'A textbook early jump. Beautiful.',
+      'You saw danger and still helped it.',
+      'The floor was fine. Your timing was not.',
+      'Brave. Incorrect, but brave.',
+      'The obstacle thanks you for your cooperation.'
+    ];
+
+    const player = {
+      x: 0,
+      y: 0,
+      w: 34,
+      h: 44,
+      vy: 0,
+      onGround: true,
+      coyote: 0,
+      color: '#ff7a45',
+      jumpQueued: false,
+      slip: 0,
+      blink: 0,
+    };
+
+    function resize() {
+      width = canvas.width = window.innerWidth * devicePixelRatio;
+      height = canvas.height = window.innerHeight * devicePixelRatio;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+      groundY = window.innerHeight * 0.76;
+      player.x = Math.max(72, window.innerWidth * 0.18);
+      if (!running) {
+        player.y = groundY - player.h;
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      distance = 0;
+      worldSpeed = 360;
+      gravity = 1800;
+      particles = [];
+      obstacles = [];
+      decorations = [];
+      trapTimer = 0;
+      nextTrapAt = 1.1;
+      hintIndex = 0;
+      hintChip.textContent = hints[0];
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.onGround = true;
+      player.coyote = 0;
+      player.jumpQueued = false;
+      player.slip = 0;
+      player.blink = 0;
+      spawnStarterDecor();
+      updateHud();
+    }
+
+    function updateHud() {
+      scoreValue.textContent = Math.floor(score);
+      bestValue.textContent = Math.floor(bestScore);
+      speedValue.textContent = (worldSpeed / 360).toFixed(1) + '×';
+      modeChip.textContent = 'Mode: ' + modeName;
+    }
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add('show');
+      toastTimer = 1.6;
+    }
+
+    function randomRange(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function choose(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function spawnStarterDecor() {
+      decorations.length = 0;
+      for (let i = 0; i < 12; i++) {
+        decorations.push({ x: i * 200 + 120, y: groundY - randomRange(80, 180), r: randomRange(18, 36), type: 'cloud' });
+      }
+    }
+
+    function spawnTrap() {
+      const lane = groundY;
+      const farX = window.innerWidth + randomRange(80, 260);
+      const roll = Math.random();
+      const tension = Math.min(1, score / 180);
+      hintIndex = (hintIndex + 1) % hints.length;
+      hintChip.textContent = hints[hintIndex];
+
+      if (roll < 0.22) {
+        obstacles.push({ type: 'spike', x: farX, y: lane - 24, w: 34, h: 24, deadly: true });
+      } else if (roll < 0.42) {
+        obstacles.push({ type: 'doubleSpike', x: farX, y: lane - 24, w: 62, h: 24, deadly: true });
+      } else if (roll < 0.58) {
+        obstacles.push({ type: 'fakeGap', x: farX, y: lane, w: randomRange(54, 88), h: 18, deadly: false, troll: true });
+      } else if (roll < 0.72) {
+        obstacles.push({ type: 'bird', x: farX, y: lane - randomRange(60, 110), w: 42, h: 26, deadly: true, flap: Math.random() * Math.PI * 2 });
+      } else if (roll < 0.84) {
+        obstacles.push({ type: 'sign', x: farX, y: lane - 82, w: 28, h: 82, deadly: true, falling: false, timer: randomRange(.45, .85) - tension * .2 });
+      } else if (roll < 0.92) {
+        obstacles.push({ type: 'banana', x: farX, y: lane - 18, w: 22, h: 14, deadly: false, slip: true });
+      } else {
+        obstacles.push({ type: 'wall', x: farX, y: lane - 60, w: 28, h: 60, deadly: true });
+      }
+    }
+
+    function queueJump() {
+      if (!running) {
+        startGame();
+        return;
+      }
+      player.jumpQueued = true;
+    }
+
+    function performJump() {
+      if (player.onGround || player.coyote > 0) {
+        player.vy = -660;
+        player.onGround = false;
+        player.coyote = 0;
+        for (let i = 0; i < 8; i++) {
+          particles.push({ x: player.x + player.w * .5, y: groundY - 4, vx: randomRange(-90, 20), vy: randomRange(-60, -10), size: randomRange(4, 8), life: randomRange(.25,.55), color: 'dust' });
+        }
+      }
+    }
+
+    function startGame() {
+      resetGame();
+      running = true;
+      menuOverlay.classList.add('hidden');
+      deathLine.textContent = 'Trust nothing.';
+    }
+
+    function gameOver(reason) {
+      running = false;
+      bestScore = Math.max(bestScore, score);
+      updateHud();
+      deathLine.textContent = reason;
+      menuOverlay.classList.remove('hidden');
+      showToast(reason);
+    }
+
+    function killByTrap(type) {
+      const custom = {
+        spike: 'You jumped into the spike like it owed you money.',
+        doubleSpike: 'Two spikes. Twice the regret.',
+        fakeGap: 'The gap was fake. Your panic was real.',
+        bird: 'You challenged a flying menace and lost.',
+        sign: 'A warning sign literally hit you.',
+        banana: 'You lost to fruit.',
+        wall: 'Classic wall-to-face interaction.'
+      };
+      gameOver(custom[type] || choose(deathMessages));
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function update(dt) {
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) toast.classList.remove('show');
+      }
+
+      if (!running) return;
+
+      score += dt * 12;
+      distance += worldSpeed * dt;
+      worldSpeed += dt * 4.2;
+      gravity = 1800 + score * .8;
+      updateHud();
+
+      trapTimer += dt;
+      if (trapTimer >= nextTrapAt) {
+        trapTimer = 0;
+        nextTrapAt = randomRange(.75, 1.25) * Math.max(.62, 1 - score / 500);
+        spawnTrap();
+      }
+
+      if (player.jumpQueued) {
+        performJump();
+        player.jumpQueued = false;
+      }
+
+      player.coyote = Math.max(0, player.coyote - dt);
+      player.blink = Math.max(0, player.blink - dt);
+      if (player.slip > 0) player.slip -= dt;
+      player.vy += gravity * dt;
+      player.y += player.vy * dt;
+
+      if (player.y + player.h >= groundY) {
+        if (!player.onGround && player.vy > 100) {
+          for (let i = 0; i < 7; i++) {
+            particles.push({ x: player.x + player.w * .5, y: groundY - 4, vx: randomRange(-80, 60), vy: randomRange(-90, -20), size: randomRange(3, 7), life: randomRange(.2,.5), color: 'dust' });
+          }
+        }
+        player.y = groundY - player.h;
+        player.vy = 0;
+        if (!player.onGround) player.coyote = .08;
+        player.onGround = true;
+      } else {
+        player.onGround = false;
+      }
+
+      for (let i = decorations.length - 1; i >= 0; i--) {
+        const d = decorations[i];
+        d.x -= (worldSpeed * 0.18) * dt;
+        if (d.x + d.r * 3 < -40) {
+          decorations.splice(i, 1);
+          decorations.push({ x: window.innerWidth + randomRange(50, 220), y: groundY - randomRange(90, 220), r: randomRange(18, 40), type: 'cloud' });
+        }
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const ob = obstacles[i];
+        ob.x -= worldSpeed * dt;
+
+        if (ob.type === 'bird') {
+          ob.flap += dt * 12;
+          ob.y += Math.sin(ob.flap) * 20 * dt;
+        }
+        if (ob.type === 'sign') {
+          ob.timer -= dt;
+          if (ob.timer <= 0) ob.falling = true;
+          if (ob.falling) ob.y += 480 * dt;
+        }
+        if (ob.type === 'banana' && rectsOverlap({x:player.x,y:player.y,w:player.w,h:player.h}, {x:ob.x,y:ob.y,w:ob.w,h:ob.h})) {
+          obstacles.splice(i,1);
+          player.slip = .38;
+          player.blink = .24;
+          showToast('Banana peel. Elite humiliation.');
+          continue;
+        }
+
+        if (ob.x + ob.w < -80) {
+          obstacles.splice(i, 1);
+          continue;
+        }
+
+        if (ob.type === 'fakeGap') {
+          if (ob.x < player.x - 30 && !ob.passed) {
+            ob.passed = true;
+            score += 8;
+          }
+          continue;
+        }
+
+        const hitbox = { x: ob.x, y: ob.y, w: ob.w, h: ob.h };
+        const playerBox = { x: player.x + 5, y: player.y + 4, w: player.w - 10, h: player.h - 4 };
+        if (rectsOverlap(playerBox, hitbox)) {
+          killByTrap(ob.type);
+          return;
+        }
+      }
+
+      if (player.slip > 0 && player.onGround) {
+        player.x -= 140 * dt;
+        if (player.x < 36) {
+          gameOver('You slipped off reality itself.');
+          return;
+        }
+      } else {
+        player.x = Math.max(72, window.innerWidth * 0.18);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 280 * dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      modeName = score > 180 ? 'Aggressive lying' : score > 90 ? 'Petty sabotage' : 'Normal cruelty';
+    }
+
+    function drawSky() {
+      const sky = ctx.createLinearGradient(0, 0, 0, window.innerHeight);
+      sky.addColorStop(0, getComputedStyle(document.documentElement).getPropertyValue('--color-surface-offset').trim());
+      sky.addColorStop(1, getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+      decorations.forEach((d) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.y, d.r * 1.5, d.r, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let i = 0; i < 8; i++) {
+        const hillX = ((i * 200) - (distance * 0.08) % 200) - 80;
+        ctx.beginPath();
+        ctx.moveTo(hillX, groundY + 40);
+        ctx.quadraticCurveTo(hillX + 80, groundY - 30, hillX + 180, groundY + 40);
+        ctx.lineTo(hillX + 180, window.innerHeight);
+        ctx.lineTo(hillX, window.innerHeight);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function drawGround() {
+      ctx.fillStyle = '#6f5239';
+      ctx.fillRect(0, groundY, window.innerWidth, window.innerHeight - groundY);
+      ctx.fillStyle = '#7dba46';
+      ctx.fillRect(0, groundY - 18, window.innerWidth, 18);
+      for (let i = 0; i < 40; i++) {
+        const x = (i * 48 - (distance * 1.1) % 48);
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        ctx.beginPath();
+        ctx.moveTo(x, groundY - 18);
+        ctx.lineTo(x + 18, groundY);
+        ctx.stroke();
+      }
+    }
+
+    function drawPlayer() {
+      const x = player.x;
+      const y = player.y;
+      const bob = player.onGround ? Math.sin(distance * 0.04) * 1.5 : 0;
+      ctx.save();
+      ctx.translate(x + player.w / 2, y + player.h / 2 + bob);
+      if (player.slip > 0) ctx.rotate(-0.4 + Math.sin(performance.now() * 0.03) * 0.08);
+      ctx.translate(-(x + player.w / 2), -(y + player.h / 2 + bob));
+
+      ctx.fillStyle = player.blink > 0 ? '#ffd7c7' : '#ff8b59';
+      roundRect(ctx, x + 8, y + 8, 18, 24, 7, true);
+      ctx.fillStyle = '#2a1810';
+      roundRect(ctx, x + 12, y + 0, 10, 12, 5, true);
+      ctx.fillRect(x + 10, y + 31, 5, 12);
+      ctx.fillRect(x + 19, y + 31, 5, 12);
+      ctx.fillRect(x + 3, y + 12, 7, 4);
+      ctx.fillRect(x + 25, y + 12, 7, 4);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + 14, y + 4, 2, 2);
+      ctx.fillRect(x + 18, y + 4, 2, 2);
+      ctx.restore();
+    }
+
+    function drawObstacle(ob) {
+      if (ob.type === 'spike' || ob.type === 'doubleSpike') {
+        ctx.fillStyle = '#d8d4cf';
+        const count = ob.type === 'doubleSpike' ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const baseX = ob.x + i * 28;
+          ctx.beginPath();
+          ctx.moveTo(baseX, ob.y + ob.h);
+          ctx.lineTo(baseX + 14, ob.y);
+          ctx.lineTo(baseX + 28, ob.y + ob.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      if (ob.type === 'fakeGap') {
+        ctx.fillStyle = '#1b1511';
+        ctx.fillRect(ob.x, groundY - 3, ob.w, 8);
+        ctx.strokeStyle = 'rgba(255,122,69,.35)';
+        ctx.setLineDash([6,5]);
+        ctx.strokeRect(ob.x + 3, groundY - 2, ob.w - 6, 6);
+        ctx.setLineDash([]);
+      }
+      if (ob.type === 'bird') {
+        ctx.strokeStyle = '#1a1512';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ob.x, ob.y + 12);
+        ctx.quadraticCurveTo(ob.x + 10, ob.y + Math.sin(ob.flap) * 8, ob.x + 21, ob.y + 12);
+        ctx.quadraticCurveTo(ob.x + 31, ob.y + Math.sin(ob.flap + 1) * 8, ob.x + 42, ob.y + 12);
+        ctx.stroke();
+      }
+      if (ob.type === 'sign') {
+        ctx.fillStyle = '#6c4f34';
+        ctx.fillRect(ob.x + 10, ob.y + 12, 8, ob.h - 12);
+        ctx.fillStyle = '#f5e4a9';
+        roundRect(ctx, ob.x, ob.y, 28, 24, 6, true);
+        ctx.fillStyle = '#6d250e';
+        ctx.font = '700 12px Inter';
+        ctx.fillText('JUMP', ob.x + 3, ob.y + 16);
+      }
+      if (ob.type === 'banana') {
+        ctx.strokeStyle = '#f0d44e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ob.x + 10, ob.y + 8, 8, 0.5, 2.5);
+        ctx.stroke();
+      }
+      if (ob.type === 'wall') {
+        ctx.fillStyle = '#b65e35';
+        roundRect(ctx, ob.x, ob.y, ob.w, ob.h, 5, true);
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        ctx.fillRect(ob.x + 6, ob.y + 6, ob.w - 12, 4);
+      }
+    }
+
+    function drawParticles() {
+      particles.forEach((p) => {
+        ctx.globalAlpha = Math.max(0, p.life * 2);
+        ctx.fillStyle = p.color === 'dust' ? 'rgba(255,244,220,.8)' : '#fff';
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function draw() {
+      drawSky();
+      drawGround();
+
+      obstacles.forEach(drawObstacle);
+      drawPlayer();
+      drawParticles();
+
+      if (!running) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.font = '700 16px Inter';
+        ctx.fillText('Best: ' + Math.floor(bestScore), 18, window.innerHeight - 22);
+        ctx.restore();
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) ctx.fill(); else ctx.stroke();
+    }
+
+    function frame(ts) {
+      const dt = Math.min(0.032, (ts - lastTime) / 1000 || 0);
+      lastTime = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    function restart() {
+      startGame();
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', restart);
+    jumpBtn.addEventListener('pointerdown', queueJump);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        queueJump();
+      }
+      if (e.code === 'KeyR') restart();
+    }, { passive: false });
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      queueJump();
+    });
+    window.addEventListener('resize', resize);
+
+    themeToggle.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      themeToggle.innerHTML = next === 'dark'
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79z"/></svg>';
+    });
+
+    resize();
+    resetGame();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
